@@ -1,7 +1,7 @@
 //! Binary codec for protocol messages
 
 use super::types::{MessageType, RelayMessage, SendStatus};
-use std::io::{Cursor, Read, Write};
+use std::io::{Cursor, Read};
 use thiserror::Error;
 
 #[derive(Debug, Error)]

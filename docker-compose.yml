@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  whisper-relay:
+    build: .
+    container_name: whisper-relay
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - relay-data:/data
+    environment:
+      - RELAY_PORT=8080
+      - RELAY_HOST=0.0.0.0
+      - RELAY_DB_PATH=/data/relay.db
+      - RELAY_MESSAGE_TTL_DAYS=7
+      - RELAY_RATE_LIMIT_PER_MIN=100
+      - RELAY_MAX_MESSAGE_SIZE=65536
+      - RELAY_LOG_LEVEL=info
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  relay-data:
+    driver: local

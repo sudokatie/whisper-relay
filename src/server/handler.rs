@@ -2,14 +2,14 @@
 
 use crate::protocol::auth::Authenticator;
 use crate::protocol::codec::RelayCodec;
-use crate::protocol::types::{RelayMessage, SendStatus};
+use crate::protocol::types::RelayMessage;
 use crate::router::router::MessageRouter;
 use crate::server::state::ServerState;
 use axum::extract::ws::{Message, WebSocket};
 use futures::{SinkExt, StreamExt};
 use std::sync::Arc;
 use tokio::sync::mpsc;
-use tracing::{debug, error, info, warn};
+use tracing::{debug, info, warn};
 
 /// Handle a WebSocket connection
 pub async fn handle_connection(ws: WebSocket, state: Arc<ServerState>) {
@@ -45,7 +45,7 @@ impl ConnectionHandler {
         let challenge_msg = RelayMessage::AuthChallenge { nonce: challenge };
         let encoded = RelayCodec::encode(&challenge_msg);
 
-        if ws_sender.send(Message::Binary(encoded.into())).await.is_err() {
+        if ws_sender.send(Message::Binary(encoded)).await.is_err() {
             return;
         }
 
@@ -55,7 +55,7 @@ impl ConnectionHandler {
         // Spawn task to forward outbound messages to WebSocket
         let send_task = tokio::spawn(async move {
             while let Some(msg) = rx.recv().await {
-                if ws_sender.send(Message::Binary(msg.into())).await.is_err() {
+                if ws_sender.send(Message::Binary(msg)).await.is_err() {
                     break;
                 }
             }
@@ -164,14 +164,17 @@ impl ConnectionHandler {
         self.state.register_connection(peer_id, tx.clone());
         info!("Peer authenticated: {:02x?}", &peer_id[..8]);
 
-        // Deliver pending messages
+        // Send AuthSuccess FIRST (before delivering pending messages)
+        let _ = tx.send(RelayCodec::encode(&RelayMessage::AuthSuccess)).await;
+
+        // Now deliver pending messages
         let router = MessageRouter::new(self.state.clone());
         let delivered = router.deliver_pending(&peer_id).await;
         if delivered > 0 {
             debug!("Delivered {} pending messages to {:02x?}", delivered, &peer_id[..8]);
         }
 
-        Some(RelayCodec::encode(&RelayMessage::AuthSuccess))
+        None // Already sent AuthSuccess via tx
     }
 
     async fn handle_send(

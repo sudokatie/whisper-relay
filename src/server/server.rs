@@ -16,7 +16,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use tokio::net::TcpListener;
 use tokio::signal;
-use tracing::{info, warn};
+use tracing::info;
 
 /// Server instance
 pub struct Server {

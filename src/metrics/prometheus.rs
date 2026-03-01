@@ -1,7 +1,7 @@
 //! Prometheus metrics export
 
 use prometheus::{
-    Counter, CounterVec, Gauge, Histogram, HistogramOpts, IntCounter, IntCounterVec, IntGauge,
+    Histogram, HistogramOpts, IntCounter, IntCounterVec, IntGauge,
     Opts, Registry,
 };
 use std::sync::OnceLock;

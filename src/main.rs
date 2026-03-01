@@ -2,6 +2,7 @@ use clap::Parser;
 use std::path::PathBuf;
 use tracing::info;
 use whisper_relay::config::Config;
+use whisper_relay::server::Server;
 
 #[derive(Parser)]
 #[command(name = "whisper-relay")]
@@ -55,9 +56,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     info!("Listening on {}:{}", config.host, config.port);
     info!("Database: {:?}", config.db_path);
 
-    // TODO: Initialize database
-    // TODO: Start server
-    // TODO: Handle graceful shutdown
+    // Start server
+    let server = Server::new(config).await?;
+    server.run().await?;
 
     Ok(())
 }

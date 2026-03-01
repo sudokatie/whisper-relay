@@ -1,6 +1,7 @@
 //! Server setup - axum router and WebSocket handling
 
 use crate::config::Config;
+use crate::metrics::metrics;
 use crate::server::handler::handle_connection;
 use crate::server::state::ServerState;
 use crate::storage::db::Database;
@@ -64,6 +65,7 @@ impl Server {
         Router::new()
             .route("/ws", get(ws_handler))
             .route("/health", get(health_handler))
+            .route("/metrics", get(metrics_handler))
             .route("/", get(root_handler))
             .with_state(self.state.clone())
     }
@@ -112,6 +114,16 @@ async fn ws_handler(
 /// Health check endpoint
 async fn health_handler() -> impl IntoResponse {
     (StatusCode::OK, "ok")
+}
+
+/// Metrics endpoint (Prometheus format)
+async fn metrics_handler() -> impl IntoResponse {
+    let output = metrics().export();
+    (
+        StatusCode::OK,
+        [("content-type", "text/plain; version=0.0.4")],
+        output,
+    )
 }
 
 /// Root handler (info page)
@@ -204,5 +216,23 @@ mod tests {
         let config = Config::from_env();
         let server = Server::in_memory(config).await;
         assert!(server.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_metrics_endpoint() {
+        let server = setup().await;
+        let router = server.router();
+
+        let response = router
+            .oneshot(
+                Request::builder()
+                    .uri("/metrics")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
     }
 }

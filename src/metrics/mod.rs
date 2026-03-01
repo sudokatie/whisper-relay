@@ -2,4 +2,4 @@
 
 pub mod prometheus;
 
-pub use prometheus::*;
+pub use self::prometheus::{metrics, Metrics};

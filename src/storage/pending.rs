@@ -162,12 +162,11 @@ impl PendingStore {
             .unwrap()
             .as_secs() as i64;
 
-        let result: (i64,) = sqlx::query_as(
-            "SELECT COUNT(*) FROM pending_messages WHERE expires_at > ?",
-        )
-        .bind(now)
-        .fetch_one(self.db.pool())
-        .await?;
+        let result: (i64,) =
+            sqlx::query_as("SELECT COUNT(*) FROM pending_messages WHERE expires_at > ?")
+                .bind(now)
+                .fetch_one(self.db.pool())
+                .await?;
 
         Ok(result.0 as u64)
     }
@@ -330,7 +329,10 @@ mod tests {
         .unwrap();
 
         // Store a valid message
-        store.store(&recipient, &sender, &[4u8; 16], &[0u8; 10], 7).await.unwrap();
+        store
+            .store(&recipient, &sender, &[4u8; 16], &[0u8; 10], 7)
+            .await
+            .unwrap();
 
         // Should have 1 valid, 1 expired
         let deleted = store.delete_expired().await.unwrap();
@@ -350,7 +352,10 @@ mod tests {
         for i in 0..3u8 {
             let recipient = [i + 10; 32];
             let message_id = [i; 16];
-            store.store(&recipient, &sender, &message_id, &[i], 7).await.unwrap();
+            store
+                .store(&recipient, &sender, &message_id, &[i], 7)
+                .await
+                .unwrap();
         }
 
         let count = store.count_all().await.unwrap();

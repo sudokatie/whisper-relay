@@ -42,14 +42,23 @@ impl RelayCodec {
                 buf.extend_from_slice(&(bytes.len() as u16).to_be_bytes());
                 buf.extend_from_slice(bytes);
             }
-            RelayMessage::Send { recipient, message_id, payload } => {
+            RelayMessage::Send {
+                recipient,
+                message_id,
+                payload,
+            } => {
                 buf.push(MessageType::Send as u8);
                 buf.extend_from_slice(recipient);
                 buf.extend_from_slice(message_id);
                 buf.extend_from_slice(&(payload.len() as u32).to_be_bytes());
                 buf.extend_from_slice(payload);
             }
-            RelayMessage::Receive { sender, message_id, timestamp, payload } => {
+            RelayMessage::Receive {
+                sender,
+                message_id,
+                timestamp,
+                payload,
+            } => {
                 buf.push(MessageType::Receive as u8);
                 buf.extend_from_slice(sender);
                 buf.extend_from_slice(message_id);
@@ -92,11 +101,14 @@ impl RelayCodec {
 
     pub fn decode(data: &[u8]) -> Result<RelayMessage, CodecError> {
         if data.is_empty() {
-            return Err(CodecError::TooShort { expected: 1, actual: 0 });
+            return Err(CodecError::TooShort {
+                expected: 1,
+                actual: 0,
+            });
         }
 
-        let msg_type = MessageType::try_from(data[0])
-            .map_err(|_| CodecError::InvalidMessageType(data[0]))?;
+        let msg_type =
+            MessageType::try_from(data[0]).map_err(|_| CodecError::InvalidMessageType(data[0]))?;
 
         let payload = &data[1..];
         let mut cursor = Cursor::new(payload);
@@ -134,7 +146,11 @@ impl RelayCodec {
                 let len = u32::from_be_bytes(len_buf) as usize;
                 let mut payload = vec![0u8; len];
                 cursor.read_exact(&mut payload)?;
-                Ok(RelayMessage::Send { recipient, message_id, payload })
+                Ok(RelayMessage::Send {
+                    recipient,
+                    message_id,
+                    payload,
+                })
             }
             MessageType::Receive => {
                 let mut sender = [0u8; 32];
@@ -149,7 +165,12 @@ impl RelayCodec {
                 let len = u32::from_be_bytes(len_buf) as usize;
                 let mut payload = vec![0u8; len];
                 cursor.read_exact(&mut payload)?;
-                Ok(RelayMessage::Receive { sender, message_id, timestamp, payload })
+                Ok(RelayMessage::Receive {
+                    sender,
+                    message_id,
+                    timestamp,
+                    payload,
+                })
             }
             MessageType::Ack => {
                 let mut message_id = [0u8; 16];
@@ -214,7 +235,10 @@ mod tests {
         let encoded = RelayCodec::encode(&msg);
         let decoded = RelayCodec::decode(&encoded).unwrap();
         match decoded {
-            RelayMessage::AuthResponse { peer_id: p, signature: s } => {
+            RelayMessage::AuthResponse {
+                peer_id: p,
+                signature: s,
+            } => {
                 assert_eq!(p, peer_id);
                 assert_eq!(s, signature);
             }
@@ -233,7 +257,9 @@ mod tests {
     #[test]
     fn test_auth_failure_roundtrip() {
         let reason = "Invalid signature".to_string();
-        let msg = RelayMessage::AuthFailure { reason: reason.clone() };
+        let msg = RelayMessage::AuthFailure {
+            reason: reason.clone(),
+        };
         let encoded = RelayCodec::encode(&msg);
         let decoded = RelayCodec::decode(&encoded).unwrap();
         match decoded {
@@ -247,11 +273,19 @@ mod tests {
         let recipient = [3u8; 32];
         let message_id = [4u8; 16];
         let payload = vec![5u8; 100];
-        let msg = RelayMessage::Send { recipient, message_id, payload: payload.clone() };
+        let msg = RelayMessage::Send {
+            recipient,
+            message_id,
+            payload: payload.clone(),
+        };
         let encoded = RelayCodec::encode(&msg);
         let decoded = RelayCodec::decode(&encoded).unwrap();
         match decoded {
-            RelayMessage::Send { recipient: r, message_id: m, payload: p } => {
+            RelayMessage::Send {
+                recipient: r,
+                message_id: m,
+                payload: p,
+            } => {
                 assert_eq!(r, recipient);
                 assert_eq!(m, message_id);
                 assert_eq!(p, payload);
@@ -266,11 +300,21 @@ mod tests {
         let message_id = [7u8; 16];
         let timestamp = 1234567890u64;
         let payload = vec![8u8; 50];
-        let msg = RelayMessage::Receive { sender, message_id, timestamp, payload: payload.clone() };
+        let msg = RelayMessage::Receive {
+            sender,
+            message_id,
+            timestamp,
+            payload: payload.clone(),
+        };
         let encoded = RelayCodec::encode(&msg);
         let decoded = RelayCodec::decode(&encoded).unwrap();
         match decoded {
-            RelayMessage::Receive { sender: s, message_id: m, timestamp: t, payload: p } => {
+            RelayMessage::Receive {
+                sender: s,
+                message_id: m,
+                timestamp: t,
+                payload: p,
+            } => {
                 assert_eq!(s, sender);
                 assert_eq!(m, message_id);
                 assert_eq!(t, timestamp);
@@ -294,13 +338,20 @@ mod tests {
 
     #[test]
     fn test_send_ack_all_statuses() {
-        for status in [SendStatus::Queued, SendStatus::Delivered, SendStatus::Rejected] {
+        for status in [
+            SendStatus::Queued,
+            SendStatus::Delivered,
+            SendStatus::Rejected,
+        ] {
             let message_id = [10u8; 16];
             let msg = RelayMessage::SendAck { message_id, status };
             let encoded = RelayCodec::encode(&msg);
             let decoded = RelayCodec::decode(&encoded).unwrap();
             match decoded {
-                RelayMessage::SendAck { message_id: m, status: s } => {
+                RelayMessage::SendAck {
+                    message_id: m,
+                    status: s,
+                } => {
                     assert_eq!(m, message_id);
                     assert_eq!(s, status);
                 }
@@ -333,11 +384,17 @@ mod tests {
     fn test_error_roundtrip() {
         let code = 0x42;
         let message = "Something went wrong".to_string();
-        let msg = RelayMessage::Error { code, message: message.clone() };
+        let msg = RelayMessage::Error {
+            code,
+            message: message.clone(),
+        };
         let encoded = RelayCodec::encode(&msg);
         let decoded = RelayCodec::decode(&encoded).unwrap();
         match decoded {
-            RelayMessage::Error { code: c, message: m } => {
+            RelayMessage::Error {
+                code: c,
+                message: m,
+            } => {
                 assert_eq!(c, code);
                 assert_eq!(m, message);
             }

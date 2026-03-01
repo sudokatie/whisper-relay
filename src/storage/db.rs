@@ -37,8 +37,7 @@ impl Database {
 
     /// Create an in-memory database (for testing)
     pub async fn in_memory() -> Result<Self, DatabaseError> {
-        let options = SqliteConnectOptions::from_str("sqlite::memory:")?
-            .create_if_missing(true);
+        let options = SqliteConnectOptions::from_str("sqlite::memory:")?.create_if_missing(true);
 
         let pool = SqlitePoolOptions::new()
             .max_connections(1)

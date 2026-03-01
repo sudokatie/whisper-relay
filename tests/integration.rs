@@ -61,9 +61,7 @@ async fn connect_and_auth(
     addr: SocketAddr,
     signing_key: &SigningKey,
 ) -> (
-    tokio_tungstenite::WebSocketStream<
-        tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>,
-    >,
+    tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>,
     Vec<RelayMessage>,
 ) {
     let url = format!("ws://{}/ws", addr);
@@ -176,9 +174,11 @@ async fn test_full_auth_flow() {
     }
 
     // Step 4: Verify ping works (proves we're authenticated)
-    ws.send(Message::Binary(RelayCodec::encode(&RelayMessage::Ping).into()))
-        .await
-        .unwrap();
+    ws.send(Message::Binary(
+        RelayCodec::encode(&RelayMessage::Ping).into(),
+    ))
+    .await
+    .unwrap();
 
     let msg = ws.next().await.unwrap().unwrap();
     let data = msg.into_data();
@@ -212,15 +212,17 @@ async fn test_online_message_delivery() {
         message_id,
         payload: payload.clone(),
     };
-    ws_a
-        .send(Message::Binary(RelayCodec::encode(&send_msg).into()))
+    ws_a.send(Message::Binary(RelayCodec::encode(&send_msg).into()))
         .await
         .unwrap();
 
     // Client A should receive SendAck with Delivered status
     let ack = recv_msg(&mut ws_a).await;
     match ack {
-        RelayMessage::SendAck { message_id: ack_id, status } => {
+        RelayMessage::SendAck {
+            message_id: ack_id,
+            status,
+        } => {
             assert_eq!(ack_id, message_id);
             assert_eq!(status, SendStatus::Delivered);
         }
@@ -267,15 +269,17 @@ async fn test_offline_message_storage() {
         message_id,
         payload,
     };
-    ws_a
-        .send(Message::Binary(RelayCodec::encode(&send_msg).into()))
+    ws_a.send(Message::Binary(RelayCodec::encode(&send_msg).into()))
         .await
         .unwrap();
 
     // Client A should receive SendAck with Queued status
     let ack = recv_msg(&mut ws_a).await;
     match ack {
-        RelayMessage::SendAck { message_id: ack_id, status } => {
+        RelayMessage::SendAck {
+            message_id: ack_id,
+            status,
+        } => {
             assert_eq!(ack_id, message_id);
             assert_eq!(status, SendStatus::Queued);
         }
@@ -305,8 +309,7 @@ async fn test_pending_fetch_and_ack() {
         message_id,
         payload: payload.clone(),
     };
-    ws_a
-        .send(Message::Binary(RelayCodec::encode(&send_msg).into()))
+    ws_a.send(Message::Binary(RelayCodec::encode(&send_msg).into()))
         .await
         .unwrap();
 
@@ -344,8 +347,7 @@ async fn test_pending_fetch_and_ack() {
 
     // Client B sends Ack to confirm receipt
     let ack_msg = RelayMessage::Ack { message_id };
-    ws_b
-        .send(Message::Binary(RelayCodec::encode(&ack_msg).into()))
+    ws_b.send(Message::Binary(RelayCodec::encode(&ack_msg).into()))
         .await
         .unwrap();
 
@@ -353,12 +355,11 @@ async fn test_pending_fetch_and_ack() {
     tokio::time::sleep(Duration::from_millis(100)).await;
 
     // Fetch pending - should be empty now after ack
-    ws_b
-        .send(Message::Binary(
-            RelayCodec::encode(&RelayMessage::FetchPending).into(),
-        ))
-        .await
-        .unwrap();
+    ws_b.send(Message::Binary(
+        RelayCodec::encode(&RelayMessage::FetchPending).into(),
+    ))
+    .await
+    .unwrap();
 
     let count_msg = recv_msg(&mut ws_b).await;
     match count_msg {
@@ -391,8 +392,7 @@ async fn test_rate_limit_enforcement() {
             message_id,
             payload: format!("Message {}", i).into_bytes(),
         };
-        ws_a
-            .send(Message::Binary(RelayCodec::encode(&send_msg).into()))
+        ws_a.send(Message::Binary(RelayCodec::encode(&send_msg).into()))
             .await
             .unwrap();
 
@@ -405,7 +405,10 @@ async fn test_rate_limit_enforcement() {
     }
 
     // Should have been rate limited at least once
-    assert!(rejected_count > 0, "Expected rate limiting, but none occurred");
+    assert!(
+        rejected_count > 0,
+        "Expected rate limiting, but none occurred"
+    );
 }
 
 // ============================================================
@@ -429,31 +432,29 @@ async fn test_multiple_peers() {
 
     // A sends to B
     let msg_ab: [u8; 16] = rand::random();
-    ws_a
-        .send(Message::Binary(
-            RelayCodec::encode(&RelayMessage::Send {
-                recipient: peer_id_b,
-                message_id: msg_ab,
-                payload: b"A to B".to_vec(),
-            })
-            .into(),
-        ))
-        .await
-        .unwrap();
+    ws_a.send(Message::Binary(
+        RelayCodec::encode(&RelayMessage::Send {
+            recipient: peer_id_b,
+            message_id: msg_ab,
+            payload: b"A to B".to_vec(),
+        })
+        .into(),
+    ))
+    .await
+    .unwrap();
 
     // C sends to D
     let msg_cd: [u8; 16] = rand::random();
-    ws_c
-        .send(Message::Binary(
-            RelayCodec::encode(&RelayMessage::Send {
-                recipient: peer_id_d,
-                message_id: msg_cd,
-                payload: b"C to D".to_vec(),
-            })
-            .into(),
-        ))
-        .await
-        .unwrap();
+    ws_c.send(Message::Binary(
+        RelayCodec::encode(&RelayMessage::Send {
+            recipient: peer_id_d,
+            message_id: msg_cd,
+            payload: b"C to D".to_vec(),
+        })
+        .into(),
+    ))
+    .await
+    .unwrap();
 
     // A gets ack
     let ack = recv_msg(&mut ws_a).await;
@@ -501,17 +502,16 @@ async fn test_reconnection_handling() {
     let message_id: [u8; 16] = rand::random();
     let payload = b"Message for reconnected B".to_vec();
 
-    ws_a
-        .send(Message::Binary(
-            RelayCodec::encode(&RelayMessage::Send {
-                recipient: peer_id_b,
-                message_id,
-                payload: payload.clone(),
-            })
-            .into(),
-        ))
-        .await
-        .unwrap();
+    ws_a.send(Message::Binary(
+        RelayCodec::encode(&RelayMessage::Send {
+            recipient: peer_id_b,
+            message_id,
+            payload: payload.clone(),
+        })
+        .into(),
+    ))
+    .await
+    .unwrap();
 
     // Should be queued
     let ack = recv_msg(&mut ws_a).await;

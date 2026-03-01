@@ -15,7 +15,7 @@ impl Authenticator {
     }
 
     /// Verify an Ed25519 signature over a challenge
-    /// 
+    ///
     /// The peer_id is the Ed25519 public key (32 bytes).
     /// The signature should be the Ed25519 signature (64 bytes) over the challenge.
     pub fn verify_signature(
@@ -53,7 +53,7 @@ mod tests {
         let c1 = Authenticator::generate_challenge();
         let c2 = Authenticator::generate_challenge();
         let c3 = Authenticator::generate_challenge();
-        
+
         // Challenges should be unique (extremely unlikely to collide)
         assert_ne!(c1, c2);
         assert_ne!(c2, c3);
@@ -65,16 +65,18 @@ mod tests {
         // Generate a keypair
         let signing_key = generate_signing_key();
         let verifying_key = signing_key.verifying_key();
-        
+
         // Generate a challenge and sign it
         let challenge = Authenticator::generate_challenge();
         let signature = signing_key.sign(&challenge);
-        
+
         // Verify should succeed
         let peer_id: [u8; 32] = verifying_key.to_bytes();
         let sig_bytes: [u8; 64] = signature.to_bytes();
-        
-        assert!(Authenticator::verify_signature(&peer_id, &challenge, &sig_bytes));
+
+        assert!(Authenticator::verify_signature(
+            &peer_id, &challenge, &sig_bytes
+        ));
     }
 
     #[test]
@@ -82,17 +84,21 @@ mod tests {
         // Generate a keypair
         let signing_key = generate_signing_key();
         let verifying_key = signing_key.verifying_key();
-        
+
         // Generate a challenge
         let challenge = Authenticator::generate_challenge();
-        
+
         // Create an invalid signature (all zeros)
         let invalid_sig = [0u8; 64];
-        
+
         // Verify should fail
         let peer_id: [u8; 32] = verifying_key.to_bytes();
-        
-        assert!(!Authenticator::verify_signature(&peer_id, &challenge, &invalid_sig));
+
+        assert!(!Authenticator::verify_signature(
+            &peer_id,
+            &challenge,
+            &invalid_sig
+        ));
     }
 
     #[test]
@@ -100,18 +106,22 @@ mod tests {
         // Generate a keypair
         let signing_key = generate_signing_key();
         let verifying_key = signing_key.verifying_key();
-        
+
         // Generate two different challenges
         let challenge1 = Authenticator::generate_challenge();
         let challenge2 = Authenticator::generate_challenge();
-        
+
         // Sign challenge1
         let signature = signing_key.sign(&challenge1);
-        
+
         // Verify with challenge2 should fail
         let peer_id: [u8; 32] = verifying_key.to_bytes();
         let sig_bytes: [u8; 64] = signature.to_bytes();
-        
-        assert!(!Authenticator::verify_signature(&peer_id, &challenge2, &sig_bytes));
+
+        assert!(!Authenticator::verify_signature(
+            &peer_id,
+            &challenge2,
+            &sig_bytes
+        ));
     }
 }

@@ -78,18 +78,14 @@ impl RateLimiter {
     pub fn cleanup(&self) -> usize {
         let now = Instant::now();
         let before = self.limits.len();
-        self.limits.retain(|_, window| {
-            now.duration_since(window.window_start) < self.window_duration * 2
-        });
+        self.limits
+            .retain(|_, window| now.duration_since(window.window_start) < self.window_duration * 2);
         before - self.limits.len()
     }
 
     /// Get current count for a peer (for testing/monitoring)
     pub fn get_count(&self, peer_id: &[u8; 32]) -> u32 {
-        self.limits
-            .get(peer_id)
-            .map(|w| w.count)
-            .unwrap_or(0)
+        self.limits.get(peer_id).map(|w| w.count).unwrap_or(0)
     }
 }
 
@@ -104,12 +100,12 @@ mod tests {
 
         // Should be allowed when under limit
         assert!(limiter.check(&peer_id));
-        
+
         // Record a few
         for _ in 0..5 {
             limiter.record(&peer_id);
         }
-        
+
         // Still under limit
         assert!(limiter.check(&peer_id));
     }

@@ -1,9 +1,6 @@
 //! Prometheus metrics export
 
-use prometheus::{
-    Histogram, HistogramOpts, IntCounter, IntCounterVec, IntGauge,
-    Opts, Registry,
-};
+use prometheus::{Histogram, HistogramOpts, IntCounter, IntCounterVec, IntGauge, Opts, Registry};
 use std::sync::OnceLock;
 
 /// Global metrics registry
@@ -48,17 +45,15 @@ impl Metrics {
         )
         .expect("valid counter vec");
 
-        let connections_active =
-            IntGauge::new("connections_active", "Currently connected clients")
-                .expect("valid gauge");
+        let connections_active = IntGauge::new("connections_active", "Currently connected clients")
+            .expect("valid gauge");
 
         let connections_total =
             IntCounter::new("connections_total", "Total connections since start")
                 .expect("valid counter");
 
-        let auth_attempts =
-            IntCounter::new("auth_attempts_total", "Total authentication attempts")
-                .expect("valid counter");
+        let auth_attempts = IntCounter::new("auth_attempts_total", "Total authentication attempts")
+            .expect("valid counter");
 
         let auth_failures =
             IntCounter::new("auth_failures_total", "Failed authentication attempts")
@@ -212,7 +207,10 @@ mod tests {
         m.inc_message_status("queued");
         m.inc_message_status("delivered");
 
-        assert_eq!(m.messages_by_status.with_label_values(&["delivered"]).get(), 2);
+        assert_eq!(
+            m.messages_by_status.with_label_values(&["delivered"]).get(),
+            2
+        );
         assert_eq!(m.messages_by_status.with_label_values(&["queued"]).get(), 1);
     }
 

@@ -56,7 +56,13 @@ impl MessageRouter {
         if let Err(e) = self
             .state
             .pending
-            .store(recipient, sender, message_id, payload, self.state.message_ttl_days)
+            .store(
+                recipient,
+                sender,
+                message_id,
+                payload,
+                self.state.message_ttl_days,
+            )
             .await
         {
             tracing::error!("Failed to store pending message: {}", e);
@@ -139,7 +145,9 @@ mod tests {
         let (tx, mut rx) = mpsc::channel(10);
         state.register_connection(recipient, tx);
 
-        let status = router.route(&sender, &recipient, &message_id, &payload).await;
+        let status = router
+            .route(&sender, &recipient, &message_id, &payload)
+            .await;
         assert_eq!(status, SendStatus::Delivered);
 
         // Verify message was sent
@@ -156,7 +164,9 @@ mod tests {
         let payload = vec![4u8; 100];
 
         // Don't connect recipient
-        let status = router.route(&sender, &recipient, &message_id, &payload).await;
+        let status = router
+            .route(&sender, &recipient, &message_id, &payload)
+            .await;
         assert_eq!(status, SendStatus::Queued);
     }
 

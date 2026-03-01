@@ -64,17 +64,43 @@ impl TryFrom<u8> for SendStatus {
 
 #[derive(Debug, Clone)]
 pub enum RelayMessage {
-    AuthChallenge { nonce: [u8; 32] },
-    AuthResponse { peer_id: [u8; 32], signature: [u8; 64] },
+    AuthChallenge {
+        nonce: [u8; 32],
+    },
+    AuthResponse {
+        peer_id: [u8; 32],
+        signature: [u8; 64],
+    },
     AuthSuccess,
-    AuthFailure { reason: String },
-    Send { recipient: [u8; 32], message_id: [u8; 16], payload: Vec<u8> },
-    Receive { sender: [u8; 32], message_id: [u8; 16], timestamp: u64, payload: Vec<u8> },
-    Ack { message_id: [u8; 16] },
-    SendAck { message_id: [u8; 16], status: SendStatus },
+    AuthFailure {
+        reason: String,
+    },
+    Send {
+        recipient: [u8; 32],
+        message_id: [u8; 16],
+        payload: Vec<u8>,
+    },
+    Receive {
+        sender: [u8; 32],
+        message_id: [u8; 16],
+        timestamp: u64,
+        payload: Vec<u8>,
+    },
+    Ack {
+        message_id: [u8; 16],
+    },
+    SendAck {
+        message_id: [u8; 16],
+        status: SendStatus,
+    },
     FetchPending,
-    PendingCount { count: u32 },
-    Error { code: u8, message: String },
+    PendingCount {
+        count: u32,
+    },
+    Error {
+        code: u8,
+        message: String,
+    },
     Ping,
     Pong,
 }

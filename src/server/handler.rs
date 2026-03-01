@@ -89,11 +89,7 @@ impl ConnectionHandler {
         send_task.abort();
     }
 
-    async fn handle_message(
-        &mut self,
-        data: &[u8],
-        tx: &mpsc::Sender<Vec<u8>>,
-    ) -> Option<Vec<u8>> {
+    async fn handle_message(&mut self, data: &[u8], tx: &mpsc::Sender<Vec<u8>>) -> Option<Vec<u8>> {
         let msg = match RelayCodec::decode(data) {
             Ok(m) => m,
             Err(e) => {
@@ -120,9 +116,7 @@ impl ConnectionHandler {
                 recipient,
                 message_id,
                 payload,
-            } => {
-                self.handle_send(recipient, message_id, payload).await
-            }
+            } => self.handle_send(recipient, message_id, payload).await,
             RelayMessage::Ack { message_id } => {
                 self.handle_ack(message_id).await;
                 None
@@ -165,13 +159,19 @@ impl ConnectionHandler {
         info!("Peer authenticated: {:02x?}", &peer_id[..8]);
 
         // Send AuthSuccess FIRST (before delivering pending messages)
-        let _ = tx.send(RelayCodec::encode(&RelayMessage::AuthSuccess)).await;
+        let _ = tx
+            .send(RelayCodec::encode(&RelayMessage::AuthSuccess))
+            .await;
 
         // Now deliver pending messages
         let router = MessageRouter::new(self.state.clone());
         let delivered = router.deliver_pending(&peer_id).await;
         if delivered > 0 {
-            debug!("Delivered {} pending messages to {:02x?}", delivered, &peer_id[..8]);
+            debug!(
+                "Delivered {} pending messages to {:02x?}",
+                delivered,
+                &peer_id[..8]
+            );
         }
 
         None // Already sent AuthSuccess via tx
@@ -186,7 +186,9 @@ impl ConnectionHandler {
         let sender = self.peer_id?;
 
         let router = MessageRouter::new(self.state.clone());
-        let status = router.route(&sender, &recipient, &message_id, &payload).await;
+        let status = router
+            .route(&sender, &recipient, &message_id, &payload)
+            .await;
 
         Some(RelayCodec::encode(&RelayMessage::SendAck {
             message_id,

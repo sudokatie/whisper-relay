@@ -1,8 +1,8 @@
 //! Server module - WebSocket connection handling
 
+pub mod core;
 pub mod handler;
-pub mod server;
 pub mod state;
 
-pub use server::Server;
+pub use core::Server;
 pub use state::*;

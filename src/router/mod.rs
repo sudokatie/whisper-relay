@@ -1,5 +1,5 @@
 //! Router module - message routing
 
-pub mod router;
+pub mod routing;
 
-pub use router::*;
+pub use routing::*;

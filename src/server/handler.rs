@@ -3,7 +3,7 @@
 use crate::protocol::auth::Authenticator;
 use crate::protocol::codec::RelayCodec;
 use crate::protocol::types::RelayMessage;
-use crate::router::router::MessageRouter;
+use crate::router::routing::MessageRouter;
 use crate::server::state::ServerState;
 use axum::extract::ws::{Message, WebSocket};
 use futures::{SinkExt, StreamExt};

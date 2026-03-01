@@ -74,11 +74,14 @@ impl RateLimiter {
     }
 
     /// Cleanup old rate limit entries (call periodically)
-    pub fn cleanup(&self) {
+    /// Returns the number of entries removed
+    pub fn cleanup(&self) -> usize {
         let now = Instant::now();
+        let before = self.limits.len();
         self.limits.retain(|_, window| {
             now.duration_since(window.window_start) < self.window_duration * 2
         });
+        before - self.limits.len()
     }
 
     /// Get current count for a peer (for testing/monitoring)

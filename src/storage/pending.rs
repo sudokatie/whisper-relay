@@ -23,7 +23,7 @@ pub struct PendingMessage {
 /// Storage for pending messages
 #[derive(Clone)]
 pub struct PendingStore {
-    db: Database,
+    pub(crate) db: Database,
 }
 
 impl PendingStore {
@@ -138,6 +138,38 @@ impl PendingStore {
         .await?;
 
         Ok(result.0 as u32)
+    }
+
+    /// Delete all expired messages
+    pub async fn delete_expired(&self) -> Result<u64, PendingError> {
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+
+        let result = sqlx::query("DELETE FROM pending_messages WHERE expires_at <= ?")
+            .bind(now)
+            .execute(self.db.pool())
+            .await?;
+
+        Ok(result.rows_affected())
+    }
+
+    /// Count all pending messages (for metrics)
+    pub async fn count_all(&self) -> Result<u64, PendingError> {
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+
+        let result: (i64,) = sqlx::query_as(
+            "SELECT COUNT(*) FROM pending_messages WHERE expires_at > ?",
+        )
+        .bind(now)
+        .fetch_one(self.db.pool())
+        .await?;
+
+        Ok(result.0 as u64)
     }
 }
 
@@ -269,5 +301,59 @@ mod tests {
 
         assert_eq!(store.count(&recipient1).await.unwrap(), 3);
         assert_eq!(store.count(&recipient2).await.unwrap(), 2);
+    }
+
+    #[tokio::test]
+    async fn test_delete_expired() {
+        let store = setup().await;
+        let recipient = [1u8; 32];
+        let sender = [2u8; 32];
+
+        // Store with 0 TTL (already expired)
+        let message_id = [3u8; 16];
+        let payload: &[u8] = &[0u8; 10];
+        sqlx::query(
+            r#"
+            INSERT INTO pending_messages 
+            (recipient_peer_id, sender_peer_id, message_id, encrypted_payload, created_at, expires_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            "#,
+        )
+        .bind(recipient.as_slice())
+        .bind(sender.as_slice())
+        .bind(message_id.as_slice())
+        .bind(payload)
+        .bind(1000i64)
+        .bind(1001i64) // Expired long ago
+        .execute(store.db.pool())
+        .await
+        .unwrap();
+
+        // Store a valid message
+        store.store(&recipient, &sender, &[4u8; 16], &[0u8; 10], 7).await.unwrap();
+
+        // Should have 1 valid, 1 expired
+        let deleted = store.delete_expired().await.unwrap();
+        assert_eq!(deleted, 1);
+
+        // Only valid message remains
+        let count = store.count(&recipient).await.unwrap();
+        assert_eq!(count, 1);
+    }
+
+    #[tokio::test]
+    async fn test_count_all() {
+        let store = setup().await;
+        let sender = [2u8; 32];
+
+        // Store messages for different recipients
+        for i in 0..3u8 {
+            let recipient = [i + 10; 32];
+            let message_id = [i; 16];
+            store.store(&recipient, &sender, &message_id, &[i], 7).await.unwrap();
+        }
+
+        let count = store.count_all().await.unwrap();
+        assert_eq!(count, 3);
     }
 }
